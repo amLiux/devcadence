@@ -886,6 +886,8 @@ Utility modes: `config`, `extensions`, `new-extension` — see [Utility Modes](#
 
 ## Caveman Mode
 
+Inspired by [Caveman](https://github.com/JuliusBrussee/caveman) (Apache-2.0). The voice idea is theirs; the rules below are rewritten for DevCadence and no upstream code is vendored.
+
 Pair and review modes use caveman Full style:
 - Drop articles (a, an, the)
 - Use fragments

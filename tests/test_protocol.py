@@ -54,3 +54,17 @@ def test_review_is_pinned_to_lite_and_huddle_is_exempt():
 def test_pragmatic_is_in_the_command_dispatcher():
     assert "/devcadence pragmatic" in COMMANDS
     assert "Pragmatic mode" in README
+
+
+def test_inspirations_are_credited_with_links_and_licenses():
+    for url in (
+        "github.com/JuliusBrussee/caveman",
+        "github.com/dietrichgebert/ponytail",
+        "github.com/ayghri/i-have-adhd",
+    ):
+        assert url in README
+    assert "Apache-2.0" in README
+    assert "MIT" in README
+    assert "No code or prompt text is copied" in README
+    assert "DC-46" in README  # paceMode is credited while still planned
+    assert "github.com/JuliusBrussee/caveman" in SKILL
