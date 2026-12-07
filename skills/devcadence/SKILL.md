@@ -133,7 +133,7 @@ Modes can be skipped (review is commonly skippable). Agent checks last mode on s
 
 On first `/devcadence` invocation in a project, check for project config:
 
-1. **Check** `progress.json` at `<log-dir>/progress.json` (default: `~/docs/<project>/progress.json`). If found, config exists — read `userRole`, `cavemanMode`, `pragmaticMode`, `git.control` from it.
+1. **Check** `progress.json` at `<log-dir>/progress.json` (default: `~/docs/<project>/progress.json`). If found, config exists — read `userRole`, `cavemanMode`, `pragmaticMode`, `paceMode`, `git.control` from it.
 2. **Also check** if command file (`.opencode/commands/devcadence.md`) has a `# Project Config` block. Use only if `progress.json` missing.
 3. **If neither found**, prompt user to run `/devcadence setup` first, or present a minimal inline form for log dir + ticket prefix
 
@@ -411,6 +411,7 @@ After setup, `/devcadence standup` just works.
    │ Git control:  branch (manual / branch / total)    │
    │ Caveman:      full (lite / full / ultra)          │
    │ Pragmatic:    full (off / lite / full / ultra)    │
+   │ Pace:         auto (off/compact/pingpong/deep)    │
    │ Branch prefix: feat                               │
     │ Commit tmpl:  #{ticketId} {message}               │
    │ User role:    dev-lead (pm/backend/frontend/devops)│
@@ -436,6 +437,10 @@ After setup, `/devcadence standup` just works.
 `/devcadence pragmatic [off|lite|full|ultra]` — Switch the smallest-complete-change level. Persists `pragmaticMode` to progress.json and appends a humanLog entry. No argument shows the current level. No log file written (utility mode).
 
 Default is `full` in every project. Triggers ("ponytail", "sé pragmático", "lo más simple", "yagni", a complaint about over-engineering) switch `full` on for the session without persisting.
+
+### Pace
+
+`/devcadence pace [auto|off|compact|pingpong|deep] [--save]` — Switch the conversation pace. Without `--save` it pins the level for the current session only; with `--save` it writes `paceMode` to progress.json and appends a humanLog entry. No argument shows the resolved level and why. `scripts/pace.py` resolves `auto` deterministically.
 
 ### Note
 
@@ -733,6 +738,11 @@ Run with `uv run python scripts/migrate.py ...` after `uv sync --extra migrate`.
   "lastMode": "checkout",
   "cavemanMode": "full",
   "pragmaticMode": "full",
+  "paceMode": "auto",
+  "paceDefault": "deep",
+  "paceRules": [],
+  "paceSignals": true,
+  "paceFatigue": { "turns": 12, "minutes": 45 },
   "git": {
     "control": "manual|branch|total",
     "repo": "owner/repo",
@@ -948,3 +958,99 @@ Lazy about the solution, never about reading. Deletion beats addition. Keep the 
 - `review` — always pinned to `lite`, even when the project default is `full` or `ultra`: at most one-line optional simplifications, never block approval, no over-engineering debates in PR review.
 - `checkout` — no invented work; report what shipped and what was skipped.
 - `huddle` — exempt unless pragmatic is invoked explicitly. Ideation needs breadth; ultra would kill brainstorming.
+
+## Pace Mode
+
+`paceMode` decides how much the agent says on the next turn. It compresses *delivery*, never thinking: decisions keep their one-line reason, and safety stays in full sentences.
+
+Inspired by [i-have-adhd](https://github.com/ayghri/i-have-adhd) (MIT). Rules adapted, not copied.
+
+### Levels
+
+| Level | Shape |
+|-------|-------|
+| `off` | No shaping. Current default style. |
+| `compact` | Hands-on. Action or command first, at most 5 visible lines, numbered steps, zero prose. A decision still gets one reason line. |
+| `pingpong` | One topic per turn, at most 8 lines, exactly one question or next action at the end. Tangents are parked, not dumped. |
+| `deep` | Current normal style. Explain fully, headers allowed. |
+
+`paceMode: auto` resolves the level; a fixed level pins it for the project. `/devcadence pace <level>` pins the session; `--save` persists.
+
+### Resolution order
+
+1. **Explicit command** (session pin) — always wins.
+2. **Project fixed mode** — `paceMode` set to anything but `auto`.
+3. **Signals** — `explicame`/`detalle` → `deep`; `cansado`/`más corto`/`resumí` → `compact`; 3+ consecutive very short user turns → `compact`.
+4. **Session fatigue** — 12 turns or 45 minutes → `compact` (configurable in `paceFatigue`).
+5. **Schedule** — first matching `paceRules` window.
+6. **`paceDefault`** — default `deep`.
+
+```mermaid
+flowchart TD
+  A[Next turn starts] --> B{Explicit command or session pin?}
+  B -- yes --> Z[Use that level]
+  B -- no --> C{Project paceMode fixed?}
+  C -- yes --> Z
+  C -- no --> D{Signal this turn?}
+  D -- explain / detalle --> E[deep]
+  D -- tired / shorter / resume --> F[compact]
+  D -- none --> G{3+ short turns?}
+  G -- yes --> F
+  G -- no --> H{Fatigue: 12 turns or 45 min?}
+  H -- yes --> F
+  H -- no --> I{Schedule window matches?}
+  I -- yes --> J[Use window level]
+  I -- no --> K[paceDefault: deep]
+```
+
+### Signals and fatigue
+
+- A single "dale", "ok" or "sí" does **not** change the level. Three consecutive very short turns do.
+- A question or a real decision resets the short-turn count.
+- Fatigue counters live in the session, not on disk.
+- Every automatic change is announced **once**, in one line: `pace: compact (fatigue: 12 turns)`. No badge on every message.
+
+### Schedule rules
+
+```json
+"paceMode": "auto",
+"paceRules": [
+  { "days": ["mon","tue","wed","thu","fri"], "after": "21:30", "level": "compact" }
+],
+"paceDefault": "deep"
+```
+
+- `days` is optional; `after`/`before` are local `HH:MM`.
+- First matching rule wins.
+- Omitted `after`/`before` means open-ended.
+- A window that crosses midnight belongs to the day it starts: Monday 22:00→06:00 includes Tuesday 01:00.
+- Empty `paceRules` by default. Scheduling is opt-in; signals and fatigue work without it.
+
+### Lifecycle
+
+```mermaid
+flowchart LR
+  S[Mode start] --> R[Resolve pace]
+  R --> A[Announce only if changed]
+  A --> T[Answer in that shape]
+  T --> U{User signal or override?}
+  U -- yes --> N[Re-resolve]
+  N --> A
+  U -- no --> T
+```
+
+Changes apply from the **next turn**, never mid-answer.
+
+### Safety override
+
+Destructive-action confirmations, security warnings and irreversible operations ignore `compact` and always use full sentences. If the level and the task disagree, the task wins; the shape stays.
+
+### Pace vs caveman vs pragmatic
+
+| Mode | Controls |
+|------|----------|
+| `cavemanMode` | Word style: fragments, dropped articles. |
+| `pragmaticMode` | Scope: smallest complete change. |
+| `paceMode` | Turn shape: how much is said, and whether the turn ends in a question. |
+
+They compose. `compact` + caveman = short fragments; `compact` + pragmatic = minimal code and minimal delivery.
