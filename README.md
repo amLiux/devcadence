@@ -43,6 +43,26 @@ and wenyan variants.
 minimum), never cutting acceptance criteria, validation, security or
 accessibility. `/devcadence pragmatic lite|full|ultra|off`. Review stays at lite.
 
+**Pace mode** — short turns when you are tired, detail when you ask. `auto`
+resolves `compact` (hands-on, ≤5 lines, command first), `pingpong` (one topic,
+one question) or `deep`. Signals: 3 short replies, 12 turns, 45 minutes, or an
+explicit "explicame". Optional schedule windows; compact never hides a decision
+or a security warning.
+
+```mermaid
+flowchart TD
+  A[Next turn] --> B{Explicit pin?}
+  B -- yes --> Z[Use it]
+  B -- no --> C{Signal?}
+  C -- explicame --> D[deep]
+  C -- cansado / 3 short turns --> E[compact]
+  C -- none --> F{Fatigue? 12 turns / 45 min}
+  F -- yes --> E
+  F -- no --> G{Schedule window?}
+  G -- yes --> H[window level]
+  G -- no --> I[paceDefault: deep]
+```
+
 **Global huddle logs** — tag a huddle as `global: true` and its ideas get
 scanned on every mode start. No more "I had an idea last week and forgot."
 
@@ -72,7 +92,7 @@ DevCadence adapts ideas from other agent skills and writes its own prompt text. 
 |-----------|------------|------------------------|---------|
 | [Caveman](https://github.com/JuliusBrussee/caveman) (Julius Brussee) | Agent voice that cuts output tokens: answer first, one idea per sentence, code verbatim, meaning never dropped. | `cavemanMode` (`off/lite/full/ultra`) compresses style in pair and review. The rules are re-expressed for DevCadence; levels and session wiring are ours. | Apache-2.0 |
 | [Ponytail](https://github.com/dietrichgebert/ponytail) (Dietrich Gebert) | Lazy senior dev: the smallest change that fully solves the task, with a ladder that starts at "does this need to exist?" | `pragmaticMode` (`off/lite/full/ultra`) applies the ladder to scope, protects ACs/security/validation, and pins review to lite. Inspired by the ideas, not a copy of its prompt. | MIT |
-| [i-have-adhd](https://github.com/ayghri/i-have-adhd) | Output shaped for an ADHD reader: action first, numbered steps, state restated, no preamble or closers. | `paceMode` (planned, DC-46) for short ping-pong turns, one question at a time, proactive next step. Not shipped yet. | MIT |
+| [i-have-adhd](https://github.com/ayghri/i-have-adhd) | Output shaped for an ADHD reader: action first, numbered steps, state restated, no preamble or closers. | `paceMode` (`auto/compact/pingpong/deep`) resolves short, hands-on turns from signals, session fatigue and optional schedule windows. | MIT |
 
 What we deliberately keep separate:
 

@@ -29,6 +29,7 @@ When the user invokes `/devcadence <mode>`, run that mode immediately. Do not as
 | `new-extension` | `/devcadence new-extension` |
 | `peer` | `/devcadence peer add|send|read|list` |
 | `pragmatic` | `/devcadence pragmatic [off\|lite\|full\|ultra]` |
+| `pace` | `/devcadence pace [auto\|off\|compact\|pingpong\|deep]` |
 | `migrate` | `uv run python scripts/migrate.py ...` |
 | `storage` | `python scripts/storage.py` |
 | `update` | `python scripts/update.py --check` / `--apply` |

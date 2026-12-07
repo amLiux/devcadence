@@ -31,6 +31,7 @@ REPO_MANAGED_FILES = [
     ("scripts/coder.py", "scripts/coder.py"),
     ("scripts/coder_prompt.md", "scripts/coder_prompt.md"),
     ("scripts/peer.py", "scripts/peer.py"),
+    ("scripts/pace.py", "scripts/pace.py"),
 ]
 
 

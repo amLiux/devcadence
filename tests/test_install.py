@@ -22,6 +22,7 @@ EXPECTED_SCRIPTS = [
     "coder.py",
     "coder_prompt.md",
     "peer.py",
+    "pace.py",
 ]
 
 
