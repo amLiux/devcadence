@@ -133,7 +133,7 @@ Modes can be skipped (review is commonly skippable). Agent checks last mode on s
 
 On first `/devcadence` invocation in a project, check for project config:
 
-1. **Check** `progress.json` at `<log-dir>/progress.json` (default: `~/docs/<project>/progress.json`). If found, config exists — read `userRole`, `cavemanMode`, `git.control` from it.
+1. **Check** `progress.json` at `<log-dir>/progress.json` (default: `~/docs/<project>/progress.json`). If found, config exists — read `userRole`, `cavemanMode`, `pragmaticMode`, `git.control` from it.
 2. **Also check** if command file (`.opencode/commands/devcadence.md`) has a `# Project Config` block. Use only if `progress.json` missing.
 3. **If neither found**, prompt user to run `/devcadence setup` first, or present a minimal inline form for log dir + ticket prefix
 
@@ -410,6 +410,7 @@ After setup, `/devcadence standup` just works.
    │ Ticket:       PROJ-01                             │
    │ Git control:  branch (manual / branch / total)    │
    │ Caveman:      full (lite / full / ultra)          │
+   │ Pragmatic:    full (off / lite / full / ultra)    │
    │ Branch prefix: feat                               │
     │ Commit tmpl:  #{ticketId} {message}               │
    │ User role:    dev-lead (pm/backend/frontend/devops)│
@@ -429,6 +430,12 @@ After setup, `/devcadence standup` just works.
 - If `<role>` matches a key in `personaMappings` → update `userRole` + append humanLog entry
 - If no arg → show current role
 - No log file written (utility mode)
+
+### Pragmatic
+
+`/devcadence pragmatic [off|lite|full|ultra]` — Switch the smallest-complete-change level. Persists `pragmaticMode` to progress.json and appends a humanLog entry. No argument shows the current level. No log file written (utility mode).
+
+Default is `full` in every project. Triggers ("ponytail", "sé pragmático", "lo más simple", "yagni", a complaint about over-engineering) switch `full` on for the session without persisting.
 
 ### Note
 
@@ -725,6 +732,7 @@ Run with `uv run python scripts/migrate.py ...` after `uv sync --extra migrate`.
   "currentTicketIds": ["XXX-01"],
   "lastMode": "checkout",
   "cavemanMode": "full",
+  "pragmaticMode": "full",
   "git": {
     "control": "manual|branch|total",
     "repo": "owner/repo",
@@ -886,3 +894,55 @@ Pair and review modes use caveman Full style:
 
 Normal: "The component is re-rendering because you're creating a new object reference each render"
 Caveman: "Component re-renders. New object ref each render. Wrap in useMemo."
+
+## Pragmatic Mode
+
+Caveman compresses *style*. Pragmatic compresses *scope*: the smallest change that fully solves the task. They are orthogonal and can be active together. Configured by `pragmaticMode` in progress.json (default `full`).
+
+Inspired by [Ponytail](https://github.com/dietrichgebert/ponytail) (MIT). Rules adapted, not copied.
+
+### Before writing
+
+Read the task and the code it touches. List every place the change must reach: callers, tests, fixtures, config, exports. Check what it could break for users: data destroyed or exposed, callers that stop working. That is scope. Extra features are not.
+
+### The ladder
+
+Take the first option that fully works:
+
+1. **Does it need to exist?** Skip features, options and flexibility nobody asked for; name them in one line.
+2. **Already in this repo?** Use the existing helper, component, service or pattern the way the surrounding code does.
+3. **Standard library or native platform feature?** Use it, unless the project already has its own.
+4. **An installed dependency?** Use it. Never add a dependency for a few lines.
+5. **Can it be one clear line?** One line.
+6. **Otherwise:** the minimum code that works.
+
+Lazy about the solution, never about reading. Deletion beats addition. Keep the structure the codebase already has: layers, interfaces, conventions.
+
+### Never cut
+
+- Ticket acceptance criteria. If an AC is over-engineering, flag it and ask to amend the ticket; never drop it silently.
+- Validation at trust boundaries, error handling that prevents data loss, security, accessibility.
+- Anything the user explicitly asked for, or calibration real hardware needs.
+
+### Tests and shortcuts
+
+- New non-trivial logic (a branch, a loop, a parser, money, security, a new script) leaves one small test or an assert-based self-check. Trivial changes need none.
+- A deliberate shortcut gets one comment: `shortcut: <the limit>, <when to upgrade>`.
+- End the reply with one or two lines: what was skipped or not checked, and any risk the user must know. Prefix them `skipped:` and `risk:`.
+
+### Levels
+
+| Level | Behavior |
+|-------|----------|
+| `off` | No ladder. Normal behavior. |
+| `lite` | Build what was asked. Name the smaller option in one line and let the user pick. |
+| `full` | The ladder and rules above. **Default.** |
+| `ultra` | Also question the request: before building, push back on any part the need does not justify. |
+
+### Where it applies
+
+- `standup` — cut scope before it becomes tickets; name what you are not doing.
+- `pair` — the ladder while writing, tests for risky logic.
+- `review` — always pinned to `lite`, even when the project default is `full` or `ultra`: at most one-line optional simplifications, never block approval, no over-engineering debates in PR review.
+- `checkout` — no invented work; report what shipped and what was skipped.
+- `huddle` — exempt unless pragmatic is invoked explicitly. Ideation needs breadth; ultra would kill brainstorming.

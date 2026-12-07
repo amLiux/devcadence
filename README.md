@@ -38,6 +38,11 @@ the previous session's log so nothing gets lost.
 sentences. Same information, ~55% less tokens. Available in lite, full, ultra,
 and wenyan variants.
 
+**Pragmatic mode** — smallest complete change, on by default. A six-rung ladder
+(does it need to exist → already in the repo → stdlib → dependency → one line →
+minimum), never cutting acceptance criteria, validation, security or
+accessibility. `/devcadence pragmatic lite|full|ultra|off`. Review stays at lite.
+
 **Global huddle logs** — tag a huddle as `global: true` and its ideas get
 scanned on every mode start. No more "I had an idea last week and forgot."
 
