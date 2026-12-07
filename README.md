@@ -38,6 +38,11 @@ the previous session's log so nothing gets lost.
 sentences. Same information, ~55% less tokens. Available in lite, full, ultra,
 and wenyan variants.
 
+**Pragmatic mode** — smallest complete change, on by default. A six-rung ladder
+(does it need to exist → already in the repo → stdlib → dependency → one line →
+minimum), never cutting acceptance criteria, validation, security or
+accessibility. `/devcadence pragmatic lite|full|ultra|off`. Review stays at lite.
+
 **Global huddle logs** — tag a huddle as `global: true` and its ideas get
 scanned on every mode start. No more "I had an idea last week and forgot."
 
@@ -58,6 +63,22 @@ project under an alias, with a local SME and its `progress.json` as read-only
 context. Then *"preguntale al backend cuánto estima el endpoint y que lo deje en
 cola"* sends a scoped request through its session. Read-only on the peer, 4-turn
 budget, no auto-replies.
+
+## Inspirations and credits
+
+DevCadence adapts ideas from other agent skills and writes its own prompt text. No source code is vendored, so a bug here is ours, not upstream's. If a mode saves you time, go star the original:
+
+| Influence | What it is | How DevCadence uses it | License |
+|-----------|------------|------------------------|---------|
+| [Caveman](https://github.com/JuliusBrussee/caveman) (Julius Brussee) | Agent voice that cuts output tokens: answer first, one idea per sentence, code verbatim, meaning never dropped. | `cavemanMode` (`off/lite/full/ultra`) compresses style in pair and review. The rules are re-expressed for DevCadence; levels and session wiring are ours. | Apache-2.0 |
+| [Ponytail](https://github.com/dietrichgebert/ponytail) (Dietrich Gebert) | Lazy senior dev: the smallest change that fully solves the task, with a ladder that starts at "does this need to exist?" | `pragmaticMode` (`off/lite/full/ultra`) applies the ladder to scope, protects ACs/security/validation, and pins review to lite. Inspired by the ideas, not a copy of its prompt. | MIT |
+| [i-have-adhd](https://github.com/ayghri/i-have-adhd) | Output shaped for an ADHD reader: action first, numbered steps, state restated, no preamble or closers. | `paceMode` (planned, DC-46) for short ping-pong turns, one question at a time, proactive next step. Not shipped yet. | MIT |
+
+What we deliberately keep separate:
+
+- **No code or prompt text is copied.** The ladder, levels and phrasing in `SKILL.md` are written for DevCadence's modes and ticket model.
+- **Licenses stay upstream.** Caveman is Apache-2.0, Ponytail and i-have-adhd are MIT. DevCadence itself remains MIT; nothing above is relicensed or redistributed here.
+- **Different defaults.** Ponytail is always-on there; DevCadence makes `pragmaticMode` configurable per project and exempts huddle. Caveman's proxy/input-shrinking rocks are not part of DevCadence — only the voice.
 
 ## Quick start
 
