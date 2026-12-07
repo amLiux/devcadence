@@ -24,15 +24,16 @@ class FakeApi:
         self.tokens = {"input": 100, "output": 10, "reasoning": 5}
         self.reply = "Listo: 22/22 en verde."
         self.fail_sessions = set()
+        self.error = "HTTP 404"
 
     def __call__(self, method, path, params=None, data=None, timeout=None):
-        self.calls.append((method, path, params, data))
+        self.calls.append((method, path, params, data, timeout))
         if method == "GET" and path == "/api/session":
             return {"data": self.sessions.get(params.get("directory"), [])}
         if method == "GET" and path.startswith("/api/session/") and path.count("/") == 3:
             session_id = path.rsplit("/", 1)[-1]
             if session_id not in self.known or session_id in self.fail_sessions:
-                raise peer.PeerError(f"GET {path} failed: HTTP 404")
+                raise peer.PeerError(f"GET {path} failed: {self.error}")
             return {
                 "data": {
                     "id": session_id,
@@ -177,6 +178,7 @@ def test_send_queue_payload_and_jsonl(peer_setup, fake):
 
     prompt = next(c for c in fake.calls if c[1].endswith("/prompt"))
     payload = prompt[3]
+    assert prompt[4] == peer.PROMPT_TIMEOUT
     assert payload["delivery"] == "queue"
     assert payload["metadata"]["devcadence"]["ticket"] == "DC-43"
     assert payload["metadata"]["devcadence"]["turn"] == 1
@@ -251,6 +253,15 @@ def test_stale_pin_falls_back_to_newest_session(peer_setup, fake):
     entry["sessionId"] = "ses_deleted"
     fake.fail_sessions.add("ses_deleted")
     assert peer.resolve_session(entry, api=fake) == "ses_new"
+
+
+def test_pinned_session_server_error_does_not_fall_back(peer_setup, fake):
+    entry = dict(peer_setup["entry"])
+    entry["sessionId"] = "ses_new"
+    fake.fail_sessions.add("ses_new")
+    fake.error = "HTTP 500"
+    with pytest.raises(peer.PeerError, match="500"):
+        peer.resolve_session(entry, api=fake)
 
 
 def test_metrics_delta_reports_cost_and_tokens():

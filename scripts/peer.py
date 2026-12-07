@@ -23,6 +23,7 @@ from typing import Any, Dict, List, Optional
 
 DEFAULT_TURNS = 4
 DEFAULT_WAIT_TIMEOUT = 600
+PROMPT_TIMEOUT = 60
 ALIAS_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{1,30}$")
 
 SECRET_PATTERNS = [
@@ -172,14 +173,22 @@ def get_session(session_id: str, api=_run_api) -> Dict[str, Any]:
     return (body or {}).get("data", {}) or {}
 
 
+def _is_missing_session(exc: PeerError) -> bool:
+    text = str(exc).lower()
+    return "404" in text or "not found" in text
+
+
 def resolve_session(peer: Dict[str, Any], api=_run_api) -> str:
     pinned = peer.get("sessionId")
     if pinned:
         try:
             get_session(pinned, api=api)
             return pinned
-        except PeerError:
-            pass  # stale pin: fall through to newest
+        except PeerError as exc:
+            # Only a deleted/invalid session may fall back. A 500 or a dead
+            # server must not silently redirect the message to another session.
+            if not _is_missing_session(exc):
+                raise
     sessions = list_sessions(Path(peer["directory"]), api=api)
     if not sessions:
         raise PeerError(
@@ -530,7 +539,10 @@ def send_peer(
             }
         },
     }
-    response = api("POST", f"/api/session/{session_id}/prompt", data=payload)
+    response = api(
+        "POST", f"/api/session/{session_id}/prompt", data=payload,
+        timeout=PROMPT_TIMEOUT,
+    )
     returned = ((response or {}).get("data") or {}).get("id") or message_id
 
     reply = None
@@ -661,7 +673,9 @@ def add_peer(
         "directory": str(root),
         "logDir": str(peer_log_dir),
         "sessionId": session_id,
-        "sessionTitle": sessions[0].get("title") if sessions else None,
+        "sessionTitle": next(
+            (s.get("title") for s in sessions if s["id"] == session_id), None
+        ),
         "turnBudget": int(turns),
         "sessionVerified": False,
         "addedAt": now_iso(),
