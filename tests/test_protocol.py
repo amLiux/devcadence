@@ -66,5 +66,26 @@ def test_inspirations_are_credited_with_links_and_licenses():
     assert "Apache-2.0" in README
     assert "MIT" in README
     assert "No code or prompt text is copied" in README
-    assert "DC-46" in README  # paceMode is credited while still planned
     assert "github.com/JuliusBrussee/caveman" in SKILL
+
+
+def test_pace_mode_is_documented_with_diagrams():
+    assert "## Pace Mode" in SKILL
+    assert "```mermaid" in SKILL
+    assert SKILL.count("```mermaid") >= 2
+    for level in ("| `off` |", "| `compact` |", "| `pingpong` |", "| `deep` |"):
+        assert level in SKILL
+    assert "paceFatigue" in SKILL
+    assert "paceRules" in SKILL
+    assert "Safety override" in SKILL
+    assert "scripts/pace.py" in SKILL
+    assert "/devcadence pace" in COMMANDS
+    assert "Pace mode" in README
+    assert "```mermaid" in README
+
+
+def test_pace_precedence_is_explicit():
+    assert "1. **Explicit command**" in SKILL
+    assert "paceSignals" in SKILL
+    assert "never mid-answer" in SKILL
+    assert "single \"dale\"" in SKILL
